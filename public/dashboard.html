@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — AGI Legal Factory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#1E40AF',700:'#1e3a8a',800:'#1e40af',900:'#1e3a8a' },
+                        gold: { 400:'#E2C565',500:'#D4AF37',600:'#B8960F' }
+                    },
+                    fontFamily: { sans:['Inter','sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #0a0e1a; color: #e2e8f0; }
+        .glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); }
+        .glass-strong { background: rgba(255,255,255,0.06); backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,0.12); }
+        .gradient-text { background: linear-gradient(135deg, #D4AF37 0%, #E2C565 50%, #D4AF37 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(30,64,175,0.15); }
+        .stat-card { transition: all 0.3s ease; }
+        .progress-bar { transition: width 1s ease-out; }
+        .activity-item { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-strong">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="/" class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-primary-600 to-gold-500 flex items-center justify-center">
+                    <i class="fas fa-scale-balanced text-white text-lg"></i>
+                </div>
+                <span class="text-xl font-bold text-white">AGI Legal <span class="gradient-text">Factory</span></span>
+            </a>
+            <div class="flex items-center space-x-6">
+                <a href="/" class="text-gray-300 hover:text-white transition">Home</a>
+                <a href="/generator" class="text-gray-300 hover:text-white transition">Generator</a>
+                <a href="/kc-intelligence" class="text-gray-300 hover:text-white transition">KC Intelligence</a>
+                <a href="/dashboard" class="text-gold-500 font-semibold">Dashboard</a>
+                <div class="flex items-center space-x-3 ml-6">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-600 to-primary-700 flex items-center justify-center">
+                        <span class="text-white text-sm font-bold" id="userInitial">U</span>
+                    </div>
+                    <span class="text-white font-medium hidden md:block" id="userEmail">user@example.com</span>
+                    <button onclick="logout()" class="ml-2 text-gray-400 hover:text-red-400 transition" title="Logout">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="pt-24 pb-16 px-6">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="flex flex-wrap items-center justify-between mb-8">
+                <div>
+                    <h1 class="text-3xl font-bold text-white mb-2">Dashboard</h1>
+                    <p class="text-gray-400">Welcome back! Here's your document activity overview.</p>
+                </div>
+                <a href="/generator" class="mt-4 md:mt-0 px-6 py-3 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-600 hover:to-gold-700 text-gray-900 font-bold rounded-lg transition">
+                    <i class="fas fa-plus mr-2"></i> New Document
+                </a>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="glass rounded-xl p-6 stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-primary-600/20 flex items-center justify-center">
+                            <i class="fas fa-file-alt text-primary-500 text-xl"></i>
+                        </div>
+                        <span class="text-sm text-gray-400">Total Documents</span>
+                    </div>
+                    <div class="text-3xl font-bold text-white mb-1" id="totalDocuments">0</div>
+                    <div class="text-sm text-green-400 flex items-center">
+                        <i class="fas fa-arrow-up mr-1"></i> <span id="docGrowth">+12%</span> this month
+                    </div>
+                </div>
+
+                <div class="glass rounded-xl p-6 stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-gold-500/20 flex items-center justify-center">
+                            <i class="fas fa-shield-check text-gold-500 text-xl"></i>
+                        </div>
+                        <span class="text-sm text-gray-400">Avg Compliance</span>
+                    </div>
+                    <div class="text-3xl font-bold text-white mb-1" id="avgCompliance">0%</div>
+                    <div class="text-sm text-green-400 flex items-center">
+                        <i class="fas fa-check-circle mr-1"></i> Excellent
+                    </div>
+                </div>
+
+                <div class="glass rounded-xl p-6 stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center">
+                            <i class="fas fa-coins text-green-500 text-xl"></i>
+                        </div>
+                        <span class="text-sm text-gray-400">Plan Usage</span>
+                    </div>
+                    <div class="flex items-center mb-2">
+                        <div class="text-3xl font-bold text-white mr-1" id="docsUsed">0</div>
+                        <div class="text-lg text-gray-400"> / <span id="docsLimit">5</span></div>
+                    </div>
+                    <div class="w-full bg-white/10 rounded-full h-2">
+                        <div id="usageBar" class="h-full bg-gradient-to-r from-green-500 to-green-400 rounded-full progress-bar" style="width:0%"></div>
+                    </div>
+                    <div class="text-sm text-gray-400 mt-2" id="planBadge">Starter Plan</div>
+                </div>
+
+                <div class="glass rounded-xl p-6 stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center">
+                            <i class="fas fa-pen-ruler text-purple-500 text-xl"></i>
+                        </div>
+                        <span class="text-sm text-gray-400">Total Words</span>
+                    </div>
+                    <div class="text-3xl font-bold text-white mb-1" id="totalWords">0</div>
+                    <div class="text-sm text-gray-400">Generated by AI</div>
+                </div>
+            </div>
+
+            <!-- Main Content Grid -->
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- Document Library -->
+                <div class="lg:col-span-2">
+                    <div class="glass rounded-xl p-6">
+                        <div class="flex flex-wrap items-center justify-between mb-6">
+                            <h2 class="text-xl font-bold text-white"><i class="fas fa-folder text-gold-500 mr-2"></i> Document Library</h2>
+                            <div class="flex items-center space-x-3 mt-4 md:mt-0">
+                                <div class="relative">
+                                    <input type="text" id="searchInput" placeholder="Search documents..." class="pl-10 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none w-64">
+                                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                                </div>
+                                <select id="statusFilter" class="px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:border-gold-500 focus:outline-none">
+                                    <option value="">All Status</option>
+                                    <option value="generated">Generated</option>
+                                    <option value="audited">Audited</option>
+                                    <option value="finalized">Finalized</option>
+                                    <option value="downloaded">Downloaded</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="border-b border-white/10 text-left">
+                                        <th class="pb-3 text-gray-400 font-medium">Document</th>
+                                        <th class="pb-3 text-gray-400 font-medium">Type</th>
+                                        <th class="pb-3 text-gray-400 font-medium">Status</th>
+                                        <th class="pb-3 text-gray-400 font-medium">Compliance</th>
+                                        <th class="pb-3 text-gray-400 font-medium">Words</th>
+                                        <th class="pb-3 text-gray-400 font-medium">Created</th>
+                                        <th class="pb-3 text-gray-400 font-medium">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="documentsTable">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div id="noDocuments" class="hidden text-center py-12">
+                            <i class="fas fa-folder-open text-6xl text-gray-600 mb-4"></i>
+                            <h3 class="text-xl font-semibold text-gray-400 mb-2">No Documents Yet</h3>
+                            <p class="text-gray-500 mb-6">Generate your first legal document to see it here</p>
+                            <a href="/generator" class="px-6 py-3 bg-gradient-to-r from-gold-500 to-gold-600 text-gray-900 font-bold rounded-lg transition">Create Document</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="space-y-6">
+                    <!-- Activity Feed -->
+                    <div class="glass rounded-xl p-6">
+                        <h2 class="text-xl font-bold text-white mb-4"><i class="fas fa-bolt text-gold-500 mr-2"></i> Recent Activity</h2>
+                        <div id="activityFeed" class="space-y-4">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Document Types Breakdown -->
+                    <div class="glass rounded-xl p-6">
+                        <h2 class="text-xl font-bold text-white mb-4"><i class="fas fa-chart-pie text-gold-500 mr-2"></i> Document Types</h2>
+                        <div id="typesBreakdown" class="space-y-3">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="glass rounded-xl p-6">
+                        <h2 class="text-xl font-bold text-white mb-4"><i class="fas fa-rocket text-gold-500 mr-2"></i> Quick Actions</h2>
+                        <div class="space-y-3">
+                            <a href="/generator" class="flex items-center p-3 glass rounded-lg hover:bg-white/10 transition">
+                                <i class="fas fa-file-alt text-primary-500 mr-3"></i>
+                                <span class="text-white">Generate New Document</span>
+                            </a>
+                            <a href="/kc-intelligence" class="flex items-center p-3 glass rounded-lg hover:bg-white/10 transition">
+                                <i class="fas fa-brain text-gold-500 mr-3"></i>
+                                <span class="text-white">KC Legal Intelligence</span>
+                            </a>
+                            <a href="#" onclick="location.reload()" class="flex items-center p-3 glass rounded-lg hover:bg-white/10 transition">
+                                <i class="fas fa-sync-alt text-green-500 mr-3"></i>
+                                <span class="text-white">Refresh Dashboard</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Document View Modal -->
+    <div id="docViewModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeDocModal()"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl max-h-[90vh]">
+            <div class="glass-strong rounded-2xl p-6 h-full flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 id="docModalTitle" class="text-2xl font-bold text-white">Document Title</h3>
+                    <button onclick="closeDocModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times text-xl"></i></button>
+                </div>
+                <div class="flex-1 overflow-auto">
+                    <div class="bg-white rounded-lg p-8 min-h-[500px]" id="docModalContent">
+                        <!-- Document content -->
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-4 mt-4">
+                    <button onclick="closeDocModal()" class="px-6 py-3 glass text-white font-semibold rounded-lg hover:bg-white/10 transition">Close</button>
+                    <button onclick="downloadCurrentDoc('pdf')" class="px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition"><i class="fas fa-file-pdf mr-2"></i>PDF</button>
+                    <button onclick="downloadCurrentDoc('docx')" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition"><i class="fas fa-file-word mr-2"></i>DOCX</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let documents = [];
+        let currentDocId = null;
+        let dashboardData = null;
+
+        // Initialize
+        async function init() {
+            checkAuth();
+            await loadDashboard();
+            await loadDocuments();
+        }
+
+        function checkAuth() {
+            const token = localStorage.getItem('token');
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            if (!token) {
+                window.location.href = '/';
+                return;
+            }
+            document.getElementById('userEmail').textContent = user.email || 'user@example.com';
+            document.getElementById('userInitial').textContent = (user.email || 'U')[0].toUpperCase();
+        }
+
+        async function loadDashboard() {
+            try {
+                const token = localStorage.getItem('token');
+                const res = await fetch('/api/analytics/dashboard', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error('Failed to load dashboard');
+                dashboardData = await res.json();
+                updateDashboardUI();
+            } catch (err) {
+                console.error('Dashboard error:', err);
+            }
+        }
+
+        function updateDashboardUI() {
+            if (!dashboardData) return;
+            
+            document.getElementById('totalDocuments').textContent = dashboardData.total_documents || 0;
+            document.getElementById('avgCompliance').textContent = (dashboardData.average_compliance || 0) + '%';
+            document.getElementById('docsUsed').textContent = dashboardData.documents_used || 0;
+            document.getElementById('docsLimit').textContent = dashboardData.documents_limit || 5;
+            document.getElementById('totalWords').textContent = (dashboardData.total_words || 0).toLocaleString();
+            
+            // Plan badge
+            const plan = dashboardData.plan || 'free';
+            document.getElementById('planBadge').textContent = plan.charAt(0).toUpperCase() + plan.slice(1) + ' Plan';
+            
+            // Usage bar
+            const used = dashboardData.documents_used || 0;
+            const limit = dashboardData.documents_limit || 5;
+            const percentage = Math.min(100, (used / limit) * 100);
+            const usageBar = document.getElementById('usageBar');
+            usageBar.style.width = percentage + '%';
+            
+            if (percentage > 90) {
+                usageBar.className = 'h-full rounded-full progress-bar bg-gradient-to-r from-red-500 to-red-400';
+            } else if (percentage > 70) {
+                usageBar.className = 'h-full rounded-full progress-bar bg-gradient-to-r from-yellow-500 to-yellow-400';
+            }
+            
+            // Document types breakdown
+            if (dashboardData.documents_by_type) {
+                const typesContainer = document.getElementById('typesBreakdown');
+                typesContainer.innerHTML = dashboardData.documents_by_type.map(type => {
+                    const iconMap = {
+                        'confidentiality': 'fa-lock',
+                        'employment': 'fa-briefcase',
+                        'corporate': 'fa-building',
+                        'compliance': 'fa-shield-halved',
+                        'financial': 'fa-file-invoice-dollar',
+                        'litigation': 'fa-gavel',
+                        'personal': 'fa-user',
+                        'custom': 'fa-file-alt'
+                    };
+                    const icon = iconMap[type.type] || 'fa-file';
+                    return `
+                        <div class="flex items-center justify-between p-2 rounded-lg hover:bg-white/5">
+                            <div class="flex items-center">
+                                <i class="fas ${icon} text-gold-500 mr-3 w-5 text-center"></i>
+                                <span class="text-gray-300 capitalize">${type.type.replace('_', ' ')}</span>
+                            </div>
+                            <span class="text-white font-semibold">${type.count}</span>
+                        </div>`;
+                }).join('');
+            }
+            
+            // Activity feed
+            if (dashboardData.recent_documents) {
+                const activityFeed = document.getElementById('activityFeed');
+                activityFeed.innerHTML = dashboardData.recent_documents.slice(0, 5).map(doc => {
+                    const time = new Date(doc.created_at).toLocaleDateString();
+                    return `
+                        <div class="activity-item flex items-start space-x-3 p-3 rounded-lg hover:bg-white/5">
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-primary-600/20 to-gold-500/20 flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-file-alt text-gold-500"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-white font-medium truncate">${doc.title}</div>
+                                <div class="text-sm text-gray-400 flex items-center justify-between">
+                                    <span class="capitalize">${doc.type}</span>
+                                    <span>${time}</span>
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+        }
+
+        async function loadDocuments() {
+            try {
+                const token = localStorage.getItem('token');
+                const search = document.getElementById('searchInput').value;
+                const status = document.getElementById('statusFilter').value;
+                
+                let url = '/api/documents?limit=50';
+                if (search) url += `&search=${encodeURIComponent(search)}`;
+                if (status) url += `&status=${encodeURIComponent(status)}`;
+                
+                const res = await fetch(url, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!res.ok) throw new Error('Failed to load documents');
+                
+                const data = await res.json();
+                documents = data.documents || [];
+                renderDocuments();
+            } catch (err) {
+                console.error('Documents error:', err);
+            }
+        }
+
+        function renderDocuments() {
+            const table = document.getElementById('documentsTable');
+            const noDocs = document.getElementById('noDocuments');
+            
+            if (documents.length === 0) {
+                table.innerHTML = '';
+                noDocs.classList.remove('hidden');
+                return;
+            }
+            
+            noDocs.classList.add('hidden');
+            table.innerHTML = documents.map(doc => {
+                const created = new Date(doc.created_at).toLocaleDateString();
+                const statusColors = {
+                    'generated': 'bg-blue-500/20 text-blue-400',
+                    'audited': 'bg-yellow-500/20 text-yellow-400',
+                    'finalized': 'bg-green-500/20 text-green-400',
+                    'downloaded': 'bg-purple-500/20 text-purple-400'
+                };
+                const complianceColor = doc.compliance_score >= 90 ? 'text-green-400' : 
+                                      doc.compliance_score >= 70 ? 'text-yellow-400' : 'text-red-400';
+                
+                return `
+                    <tr class="border-b border-white/5 hover:bg-white/5 cursor-pointer" onclick="viewDocument(${doc.id})">
+                        <td class="py-4">
+                            <div class="text-white font-medium truncate max-w-xs">${doc.title}</div>
+                        </td>
+                        <td class="py-4">
+                            <span class="text-gray-300 capitalize">${doc.type.replace('_', ' ')}</span>
+                        </td>
+                        <td class="py-4">
+                            <span class="px-2 py-1 rounded-full text-xs font-medium ${statusColors[doc.status] || 'bg-gray-500/20 text-gray-400'}">
+                                ${doc.status}
+                            </span>
+                        </td>
+                        <td class="py-4 ${complianceColor} font-semibold">
+                            ${doc.compliance_score ? doc.compliance_score + '%' : '—'}
+                        </td>
+                        <td class="py-4 text-gray-300">
+                            ${doc.word_count ? doc.word_count.toLocaleString() : '—'}
+                        </td>
+                        <td class="py-4 text-gray-400">
+                            ${created}
+                        </td>
+                        <td class="py-4">
+                            <div class="flex space-x-2">
+                                <button onclick="event.stopPropagation(); viewDocument(${doc.id})" class="p-2 glass rounded-lg hover:bg-white/10 transition" title="View">
+                                    <i class="fas fa-eye text-gray-400 hover:text-white"></i>
+                                </button>
+                                <button onclick="event.stopPropagation(); downloadDocument(${doc.id}, 'pdf')" class="p-2 glass rounded-lg hover:bg-white/10 transition" title="Download PDF">
+                                    <i class="fas fa-file-pdf text-gray-400 hover:text-red-400"></i>
+                                </button>
+                                <button onclick="event.stopPropagation(); downloadDocument(${doc.id}, 'docx')" class="p-2 glass rounded-lg hover:bg-white/10 transition" title="Download DOCX">
+                                    <i class="fas fa-file-word text-gray-400 hover:text-blue-400"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        async function viewDocument(id) {
+            try {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`/api/documents/${id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!res.ok) throw new Error('Failed to load document');
+                
+                const data = await res.json();
+                const doc = data.document;
+                
+                currentDocId = id;
+                document.getElementById('docModalTitle').textContent = doc.title;
+                document.getElementById('docModalContent').innerHTML = `<div class="whitespace-pre-wrap" style="font-family: 'Times New Roman', serif;">${doc.content}</div>`;
+                document.getElementById('docViewModal').classList.remove('hidden');
+            } catch (err) {
+                alert('Error loading document: ' + err.message);
+            }
+        }
+
+        function closeDocModal() {
+            document.getElementById('docViewModal').classList.add('hidden');
+            currentDocId = null;
+        }
+
+        async function downloadDocument(id, format) {
+            try {
+                const token = localStorage.getItem('token');
+                const res = await fetch(`/api/documents/${id}/download`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ format })
+                });
+                
+                if (!res.ok) throw new Error('Download failed');
+                
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `document.${format}`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+            } catch (err) {
+                alert('Download error: ' + err.message);
+            }
+        }
+
+        function downloadCurrentDoc(format) {
+            if (currentDocId) {
+                downloadDocument(currentDocId, format);
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+
+        // Search and filter events
+        document.getElementById('searchInput').addEventListener('input', () => {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = setTimeout(() => loadDocuments(), 500);
+        });
+        
+        document.getElementById('statusFilter').addEventListener('change', loadDocuments);
+
+        // Initialize
+        init();
+    </script>
+</body>
+</html>

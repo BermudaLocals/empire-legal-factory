@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: agi_legal_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agi_legal_factory
+      POSTGRES_USER: legal_admin
+      POSTGRES_PASSWORD: legal_secure_pass_2024
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U legal_admin -d agi_legal_factory"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agi_legal_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: agi_legal_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass legal_redis_pass_2024
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "legal_redis_pass_2024", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agi_legal_net
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agi_legal_api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://legal_admin:legal_secure_pass_2024@postgres:5432/agi_legal_factory
+      REDIS_URL: redis://:legal_redis_pass_2024@redis:6379
+      JWT_SECRET: your-super-secret-jwt-key-change-this-in-production-2024
+      STRIPE_SECRET_KEY: sk_test_your_stripe_secret_key
+      STRIPE_WEBHOOK_SECRET: whsec_your_webhook_secret
+      OPENROUTER_API_KEY: sk-or-v1-your-openrouter-api-key
+      OPENROUTER_MODEL: anthropic/claude-3.5-sonnet
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - agi_legal_net
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  agi_legal_net:
+    driver: bridge

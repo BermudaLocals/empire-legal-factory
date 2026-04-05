@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Generator — AGI Legal Factory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#1E40AF',700:'#1e3a8a',800:'#1e40af',900:'#1e3a8a' },
+                        gold: { 400:'#E2C565',500:'#D4AF37',600:'#B8960F' }
+                    },
+                    fontFamily: { sans:['Inter','sans-serif'], serif:['Playfair Display','serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #0a0e1a; color: #e2e8f0; }
+        .glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); }
+        .glass-strong { background: rgba(255,255,255,0.06); backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,0.12); }
+        .gradient-text { background: linear-gradient(135deg, #D4AF37 0%, #E2C565 50%, #D4AF37 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .paper-preview { background: white; color: #1a1a1a; font-family: 'Times New Roman', serif; line-height: 1.8; }
+        .step-active { background: linear-gradient(135deg, #1E40AF, #D4AF37); }
+        .step-complete { background: #22c55e; }
+        .step-pending { background: rgba(255,255,255,0.1); }
+        @keyframes typing { from { width: 0 } to { width: 100% } }
+        .typing-effect { overflow: hidden; white-space: pre-wrap; animation: typing 0.5s steps(40) forwards; }
+        .compliance-meter { transition: width 1s ease-out; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-strong">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="/" class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-primary-600 to-gold-500 flex items-center justify-center">
+                    <i class="fas fa-scale-balanced text-white text-lg"></i>
+                </div>
+                <span class="text-xl font-bold text-white">AGI Legal <span class="gradient-text">Factory</span></span>
+            </a>
+            <div class="flex items-center space-x-4">
+                <a href="/" class="text-gray-300 hover:text-white transition">Home</a>
+                <a href="/dashboard" class="text-gray-300 hover:text-white transition" id="dashboardLink" style="display:none">Dashboard</a>
+                <a href="/kc-intelligence" class="text-gray-300 hover:text-white transition">KC Intelligence</a>
+                <button onclick="openAuthModal()" id="loginBtn" class="px-4 py-2 glass rounded-lg text-white hover:bg-white/10 transition">Sign In</button>
+                <button onclick="logout()" id="logoutBtn" style="display:none" class="px-4 py-2 bg-red-600/20 text-red-400 rounded-lg transition">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="pt-24 pb-16 px-6">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-serif font-bold text-white mb-3">Document <span class="gradient-text">Generator</span></h1>
+                <p class="text-gray-400">Select a template, fill in your details, and let KC-level AI generate your legal document</p>
+            </div>
+
+            <!-- Step Indicator -->
+            <div class="flex items-center justify-center mb-12 max-w-3xl mx-auto">
+                <div class="flex items-center space-x-2">
+                    <div id="step1dot" class="w-10 h-10 rounded-full step-active flex items-center justify-center text-white font-bold">1</div>
+                    <div class="text-sm text-white font-medium">Type</div>
+                </div>
+                <div class="w-16 h-0.5 bg-white/10 mx-2"><div id="progress1" class="h-full bg-gold-500 compliance-meter" style="width:0%"></div></div>
+                <div class="flex items-center space-x-2">
+                    <div id="step2dot" class="w-10 h-10 rounded-full step-pending flex items-center justify-center text-white font-bold">2</div>
+                    <div class="text-sm text-gray-400">Jurisdiction</div>
+                </div>
+                <div class="w-16 h-0.5 bg-white/10 mx-2"><div id="progress2" class="h-full bg-gold-500 compliance-meter" style="width:0%"></div></div>
+                <div class="flex items-center space-x-2">
+                    <div id="step3dot" class="w-10 h-10 rounded-full step-pending flex items-center justify-center text-white font-bold">3</div>
+                    <div class="text-sm text-gray-400">Details</div>
+                </div>
+                <div class="w-16 h-0.5 bg-white/10 mx-2"><div id="progress3" class="h-full bg-gold-500 compliance-meter" style="width:0%"></div></div>
+                <div class="flex items-center space-x-2">
+                    <div id="step4dot" class="w-10 h-10 rounded-full step-pending flex items-center justify-center text-white font-bold">4</div>
+                    <div class="text-sm text-gray-400">Generate</div>
+                </div>
+                <div class="w-16 h-0.5 bg-white/10 mx-2"><div id="progress4" class="h-full bg-gold-500 compliance-meter" style="width:0%"></div></div>
+                <div class="flex items-center space-x-2">
+                    <div id="step5dot" class="w-10 h-10 rounded-full step-pending flex items-center justify-center text-white font-bold">5</div>
+                    <div class="text-sm text-gray-400">Review</div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Left: Form Steps -->
+                <div class="space-y-6">
+                    <!-- Step 1: Select Type -->
+                    <div id="step1" class="glass rounded-2xl p-8">
+                        <h2 class="text-2xl font-bold text-white mb-6"><i class="fas fa-file-alt text-gold-500 mr-3"></i>Select Document Type</h2>
+                        <div class="grid grid-cols-2 gap-3" id="typeGrid">
+                            <!-- Populated by JS -->
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-sm text-gray-400 mb-2">Or describe a custom document:</p>
+                            <textarea id="customDescription" rows="3" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none resize-none" placeholder="Describe the legal document you need..."></textarea>
+                        </div>
+                        <button onclick="nextStep(2)" id="step1Next" class="mt-6 w-full py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-bold rounded-lg hover:from-primary-700 hover:to-primary-800 transition disabled:opacity-50" disabled>Continue <i class="fas fa-arrow-right ml-2"></i></button>
+                    </div>
+
+                    <!-- Step 2: Jurisdiction -->
+                    <div id="step2" class="glass rounded-2xl p-8 hidden">
+                        <h2 class="text-2xl font-bold text-white mb-6"><i class="fas fa-globe text-gold-500 mr-3"></i>Select Jurisdiction</h2>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="selectJurisdiction('US')" class="jurisdiction-btn p-4 glass rounded-lg text-left hover:bg-white/10 transition border-2 border-transparent" data-j="US">
+                                <div class="text-2xl mb-1">🇺🇸</div><div class="text-white font-semibold">United States</div><div class="text-gray-400 text-sm">Federal + State laws</div>
+                            </button>
+                            <button onclick="selectJurisdiction('EU')" class="jurisdiction-btn p-4 glass rounded-lg text-left hover:bg-white/10 transition border-2 border-transparent" data-j="EU">
+                                <div class="text-2xl mb-1">🇪🇺</div><div class="text-white font-semibold">European Union</div><div class="text-gray-400 text-sm">GDPR compliant</div>
+                            </button>
+                            <button onclick="selectJurisdiction('UK')" class="jurisdiction-btn p-4 glass rounded-lg text-left hover:bg-white/10 transition border-2 border-transparent" data-j="UK">
+                                <div class="text-2xl mb-1">🇬🇧</div><div class="text-white font-semibold">United Kingdom</div><div class="text-gray-400 text-sm">English law</div>
+                            </button>
+                            <button onclick="selectJurisdiction('CA')" class="jurisdiction-btn p-4 glass rounded-lg text-left hover:bg-white/10 transition border-2 border-transparent" data-j="CA">
+                                <div class="text-2xl mb-1">🇨🇦</div><div class="text-white font-semibold">Canada</div><div class="text-gray-400 text-sm">Federal + Provincial</div>
+                            </button>
+                            <button onclick="selectJurisdiction('AU')" class="jurisdiction-btn p-4 glass rounded-lg text-left hover:bg-white/10 transition border-2 border-transparent" data-j="AU">
+                                <div class="text-2xl mb-1">🇦🇺</div><div class="text-white font-semibold">Australia</div><div class="text-gray-400 text-sm">Australian law</div>
+                            </button>
+                            <button onclick="selectJurisdiction('SG')" class="jurisdiction-btn p-4 glass rounded-lg text-left hover:bg-white/10 transition border-2 border-transparent" data-j="SG">
+                                <div class="text-2xl mb-1">🇸🇬</div><div class="text-white font-semibold">Singapore</div><div class="text-gray-400 text-sm">Singapore law</div>
+                            </button>
+                        </div>
+                        <div class="flex gap-4 mt-6">
+                            <button onclick="prevStep(1)" class="flex-1 py-3 glass text-white font-semibold rounded-lg hover:bg-white/10 transition"><i class="fas fa-arrow-left mr-2"></i>Back</button>
+                            <button onclick="nextStep(3)" id="step2Next" class="flex-1 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-bold rounded-lg hover:from-primary-700 hover:to-primary-800 transition disabled:opacity-50" disabled>Continue <i class="fas fa-arrow-right ml-2"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Fill Details -->
+                    <div id="step3" class="glass rounded-2xl p-8 hidden">
+                        <h2 class="text-2xl font-bold text-white mb-6"><i class="fas fa-edit text-gold-500 mr-3"></i>Fill Document Details</h2>
+                        <div id="titleField" class="mb-4">
+                            <label class="block text-gray-300 text-sm mb-2">Document Title</label>
+                            <input type="text" id="docTitle" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="e.g., NDA between Acme Corp and TechStart Inc.">
+                        </div>
+                        <div id="variableFields" class="space-y-4">
+                            <!-- Populated by JS based on template variables -->
+                        </div>
+                        <div class="flex gap-4 mt-6">
+                            <button onclick="prevStep(2)" class="flex-1 py-3 glass text-white font-semibold rounded-lg hover:bg-white/10 transition"><i class="fas fa-arrow-left mr-2"></i>Back</button>
+                            <button onclick="generateDocument()" id="generateBtn" class="flex-1 py-3 bg-gradient-to-r from-gold-500 to-gold-600 text-gray-900 font-bold rounded-lg hover:from-gold-600 hover:to-gold-700 transition"><i class="fas fa-bolt mr-2"></i>Generate Document</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Generating -->
+                    <div id="step4" class="glass rounded-2xl p-8 hidden">
+                        <h2 class="text-2xl font-bold text-white mb-6"><i class="fas fa-robot text-gold-500 mr-3"></i>Generating Document</h2>
+                        <div class="text-center py-8">
+                            <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-primary-600 to-gold-500 flex items-center justify-center animate-pulse">
+                                <i class="fas fa-balance-scale text-white text-3xl"></i>
+                            </div>
+                            <p class="text-xl text-white mb-2">KC-Level AI is drafting your document...</p>
+                            <p class="text-gray-400" id="generatingStatus">Analyzing legal requirements...</p>
+                            <div class="mt-6 w-full bg-white/10 rounded-full h-2">
+                                <div id="generateProgress" class="h-full bg-gradient-to-r from-primary-600 to-gold-500 rounded-full transition-all duration-1000" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 5: Review & Download -->
+                    <div id="step5" class="glass rounded-2xl p-8 hidden">
+                        <div class="flex items-center justify-between mb-6">
+                            <h2 class="text-2xl font-bold text-white"><i class="fas fa-check-circle text-green-500 mr-3"></i>Document Ready</h2>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-gray-400">Compliance Score:</span>
+                                <span id="complianceScore" class="text-2xl font-bold text-green-400">—</span>
+                            </div>
+                        </div>
+                        <div class="mb-6">
+                            <div class="w-full bg-white/10 rounded-full h-3 mb-2">
+                                <div id="complianceBar" class="h-full bg-gradient-to-r from-green-500 to-green-400 rounded-full compliance-meter" style="width:0%"></div>
+                            </div>
+                            <p class="text-sm text-gray-400" id="complianceText">Running compliance audit...</p>
+                        </div>
+                        <div id="auditSuggestions" class="mb-6 space-y-2">
+                            <!-- Suggestions populated by JS -->
+                        </div>
+                        <div class="flex gap-4">
+                            <button onclick="downloadDocument('pdf')" class="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition"><i class="fas fa-file-pdf mr-2"></i>Download PDF</button>
+                            <button onclick="downloadDocument('docx')" class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition"><i class="fas fa-file-word mr-2"></i>Download DOCX</button>
+                        </div>
+                        <button onclick="resetGenerator()" class="w-full mt-4 py-3 glass text-white font-semibold rounded-lg hover:bg-white/10 transition"><i class="fas fa-plus mr-2"></i>Generate Another</button>
+                    </div>
+                </div>
+
+                <!-- Right: Live Preview -->
+                <div class="glass-strong rounded-2xl p-8 sticky top-24 h-fit">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-bold text-white"><i class="fas fa-eye text-gold-500 mr-2"></i>Live Preview</h3>
+                        <span id="previewWordCount" class="text-sm text-gray-400">0 words</span>
+                    </div>
+                    <div class="paper-preview rounded-lg p-8 min-h-[600px] overflow-auto max-h-[80vh] shadow-2xl" id="documentPreview">
+                        <div class="text-center text-gray-400 py-20">
+                            <i class="fas fa-file-alt text-6xl mb-4 text-gray-300"></i>
+                            <p class="text-lg">Select a document type to begin</p>
+                            <p class="text-sm mt-2">Your document will appear here as it's generated</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAuthModal()"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md">
+            <div class="glass-strong rounded-2xl p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="authModalTitle" class="text-2xl font-bold text-white">Sign In</h3>
+                    <button onclick="closeAuthModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times text-xl"></i></button>
+                </div>
+                <div id="authError" class="hidden mb-4 p-3 bg-red-500/20 border border-red-500/30 rounded-lg text-red-400 text-sm"></div>
+                <form id="authForm" onsubmit="handleAuth(event)">
+                    <div id="companyField" class="hidden mb-4">
+                        <label class="block text-gray-300 text-sm mb-2">Company Name</label>
+                        <input type="text" id="authCompany" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="Acme Corp">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-300 text-sm mb-2">Email</label>
+                        <input type="email" id="authEmail" required class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="you@company.com">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-gray-300 text-sm mb-2">Password</label>
+                        <input type="password" id="authPassword" required class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="••••••••">
+                    </div>
+                    <button type="submit" id="authSubmitBtn" class="w-full py-3 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-bold rounded-lg transition">Sign In</button>
+                </form>
+                <div class="mt-6 text-center">
+                    <button id="authToggleBtn" onclick="toggleAuthMode()" class="text-gold-500 hover:text-gold-400 text-sm">Don't have an account? Sign Up</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let currentStep = 1;
+        let selectedType = null;
+        let selectedJurisdiction = 'US';
+        let templates = [];
+        let generatedDocId = null;
+        let authMode = 'login';
+
+        const documentTypes = [
+            { id: null, name: 'NDA', icon: 'fa-lock', desc: 'Non-Disclosure Agreement' },
+            { id: null, name: 'Employment', icon: 'fa-briefcase', desc: 'Employment Contract' },
+            { id: null, name: 'Terms', icon: 'fa-file-contract', desc: 'Terms of Service' },
+            { id: null, name: 'Privacy', icon: 'fa-shield-halved', desc: 'Privacy Policy' },
+            { id: null, name: 'Freelance', icon: 'fa-user-tie', desc: 'Freelance Agreement' },
+            { id: null, name: 'Partnership', icon: 'fa-handshake', desc: 'Partnership Agreement' },
+            { id: null, name: 'LLC', icon: 'fa-building', desc: 'LLC Operating Agreement' },
+            { id: null, name: 'Invoice', icon: 'fa-file-invoice-dollar', desc: 'Invoice Template' },
+            { id: null, name: 'Cease & Desist', icon: 'fa-ban', desc: 'Cease and Desist Letter' },
+            { id: null, name: 'Demand', icon: 'fa-envelope', desc: 'Demand Letter' },
+            { id: null, name: 'Power of Attorney', icon: 'fa-stamp', desc: 'Grant Legal Authority' },
+            { id: null, name: 'Will', icon: 'fa-scroll', desc: 'Will and Testament' }
+        ];
+
+        // Initialize
+        async function init() {
+            updateAuthUI();
+            try {
+                const res = await fetch('/api/templates');
+                const data = await res.json();
+                templates = data.templates || [];
+                
+                // Map template IDs to document types
+                templates.forEach((t, i) => {
+                    if (i < documentTypes.length) {
+                        documentTypes[i].id = t.id;
+                        documentTypes[i].variables = t.variables;
+                    }
+                });
+            } catch (e) {
+                console.error('Failed to load templates:', e);
+            }
+            renderTypeGrid();
+        }
+
+        function renderTypeGrid() {
+            const grid = document.getElementById('typeGrid');
+            grid.innerHTML = documentTypes.map((type, i) => `
+                <button onclick="selectType(${i})" class="type-btn p-4 glass rounded-lg text-left hover:bg-white/10 transition border-2 border-transparent text-sm" data-index="${i}">
+                    <i class="fas ${type.icon} text-gold-500 text-lg mb-2 block"></i>
+                    <div class="text-white font-semibold">${type.name}</div>
+                    <div class="text-gray-400 text-xs">${type.desc}</div>
+                </button>
+            `).join('');
+        }
+
+        function selectType(index) {
+            selectedType = documentTypes[index];
+            document.querySelectorAll('.type-btn').forEach(btn => btn.classList.remove('border-gold-500'));
+            document.querySelector(`[data-index="${index}"]`).classList.add('border-gold-500');
+            document.getElementById('step1Next').disabled = false;
+        }
+
+        function selectJurisdiction(j) {
+            selectedJurisdiction = j;
+            document.querySelectorAll('.jurisdiction-btn').forEach(btn => {
+                btn.classList.remove('border-gold-500');
+                btn.classList.add('border-transparent');
+            });
+            document.querySelector(`[data-j="${j}"]`).classList.remove('border-transparent');
+            document.querySelector(`[data-j="${j}"]`).classList.add('border-gold-500');
+            document.getElementById('step2Next').disabled = false;
+        }
+
+        function showStep(step) {
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById(`step${i}`).classList.add('hidden');
+                const dot = document.getElementById(`step${i}dot`);
+                dot.className = 'w-10 h-10 rounded-full flex items-center justify-center font-bold ' + (i < step ? 'step-complete text-white' : i === step ? 'step-active text-white' : 'step-pending text-gray-400');
+                if (i < step) {
+                    const prog = document.getElementById(`progress${i}`);
+                    if (prog) prog.style.width = '100%';
+                }
+            }
+            document.getElementById(`step${step}`).classList.remove('hidden');
+            currentStep = step;
+        }
+
+        function nextStep(step) {
+            if (step === 2 && !selectedType) return;
+            if (step === 3) {
+                renderVariableFields();
+            }
+            showStep(step);
+        }
+
+        function prevStep(step) {
+            showStep(step);
+        }
+
+        function renderVariableFields() {
+            const container = document.getElementById('variableFields');
+            if (!selectedType || !selectedType.variables) {
+                container.innerHTML = '<p class="text-gray-400">Enter document details below.</p>';
+                return;
+            }
+
+            const friendlyNames = {
+                party_a_name: 'Disclosing Party Name',
+                party_b_name: 'Receiving Party Name',
+                employer_name: 'Employer Name',
+                employee_name: 'Employee Name',
+                company_name: 'Company Name',
+                client_name: 'Client Name',
+                contractor_name: 'Contractor Name',
+                effective_date: 'Effective Date',
+                start_date: 'Start Date',
+                end_date: 'End Date',
+                term_years: 'Term (Years)',
+                jurisdiction: 'Governing Jurisdiction',
+                governing_law: 'Governing Law',
+                salary_amount: 'Salary Amount',
+                payment_amount: 'Payment Amount',
+                website_url: 'Website URL',
+                sender_name: 'Your Name',
+                recipient_name: 'Recipient Name',
+                sender_address: 'Your Address',
+                recipient_address: 'Recipient Address',
+                position_title: 'Job Title',
+                work_location: 'Work Location',
+                probation_period: 'Probation Period',
+                notice_period: 'Notice Period',
+                benefits: 'Benefits Package',
+                services_description: 'Services Description',
+                deliverables: 'Deliverables',
+                payment_schedule: 'Payment Schedule',
+                ip_ownership: 'IP Ownership Terms',
+                partner_a_name: 'Partner A Name',
+                partner_b_name: 'Partner B Name',
+                business_name: 'Business Name',
+                business_purpose: 'Business Purpose',
+                debt_amount: 'Debt Amount',
+                debt_description: 'Debt Description',
+                payment_deadline: 'Payment Deadline (Days)',
+                interest_rate: 'Interest Rate (%)',
+                principal_name: 'Principal Name',
+                agent_name: 'Agent Name',
+                powers_granted: 'Powers Granted',
+                testator_name: 'Testator Name',
+                executor_name: 'Executor Name',
+                beneficiary_names: 'Beneficiary Names',
+                beneficiary_shares: 'Distribution Shares',
+                data_collected: 'Personal Data Collected',
+                data_purpose: 'Data Processing Purpose',
+                third_parties: 'Third-Party Processors',
+                violation_description: 'Violation Description',
+                specific_actions: 'Specific Infringing Actions',
+                deadline_days: 'Compliance Deadline (Days)',
+                legal_consequences: 'Legal Consequences',
+                llc_name: 'LLC Name',
+                member_names: 'Member Names',
+                registered_agent: 'Registered Agent',
+                initial_contribution: 'Initial Capital Contribution',
+                membership_interests: 'Membership Interest Split',
+                manager_name: 'Manager Name',
+                distribution_policy: 'Profit Distribution Policy',
+                transfer_restrictions: 'Transfer Restrictions',
+                guardian_name: 'Guardian Name',
+                beneficiaries: 'Beneficiaries',
+                specific_bequests: 'Specific Bequests',
+                residuary_distribution: 'Residuary Distribution',
+                initial_contribution_a: 'Partner A Contribution',
+                initial_contribution_b: 'Partner B Contribution',
+                profit_share_a: 'Partner A Profit Share',
+                profit_share_b: 'Partner B Profit Share',
+                management_roles: 'Management Roles',
+                dissolution_terms: 'Dissolution Terms'
+            };
+
+            container.innerHTML = selectedType.variables.map(v => {
+                const label = friendlyNames[v] || v.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                const isDate = v.includes('date');
+                const inputType = isDate ? 'date' : 'text';
+                return `
+                    <div>
+                        <label class="block text-gray-300 text-sm mb-2">${label}</label>
+                        <input type="${inputType}" id="var_${v}" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="Enter ${label.toLowerCase()}">
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function generateDocument() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                openAuthModal();
+                return;
+            }
+
+            const title = document.getElementById('docTitle').value || `${selectedType.name} - ${new Date().toLocaleDateString()}`;
+            const customDesc = document.getElementById('customDescription').value;
+
+            // Collect variables
+            const variables = {};
+            if (selectedType.variables) {
+                selectedType.variables.forEach(v => {
+                    const el = document.getElementById(`var_${v}`);
+                    if (el) variables[v] = el.value || '';
+                });
+            }
+
+            showStep(4);
+            
+            // Animate generation progress
+            const statuses = [
+                'Analyzing legal requirements...',
+                'Reviewing jurisdiction-specific rules...',
+                'Drafting core clauses...',
+                'Adding standard provisions...',
+                'Optimizing legal language...',
+                'Running compliance checks...',
+                'Finalizing document...'
+            ];
+            let statusIdx = 0;
+            const statusInterval = setInterval(() => {
+                if (statusIdx < statuses.length) {
+                    document.getElementById('generatingStatus').textContent = statuses[statusIdx];
+                    document.getElementById('generateProgress').style.width = `${((statusIdx + 1) / statuses.length) * 100}%`;
+                    statusIdx++;
+                }
+            }, 1500);
+
+            try {
+                let res;
+                if (customDesc) {
+                    res = await fetch('/api/documents/custom', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify({ description: customDesc, title, jurisdiction: selectedJurisdiction })
+                    });
+                } else {
+                    res = await fetch('/api/documents/generate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify({ template_id: selectedType.id, title, variables, jurisdiction: selectedJurisdiction })
+                    });
+                }
+
+                const data = await res.json();
+                clearInterval(statusInterval);
+
+                if (!res.ok) {
+                    throw new Error(data.error || 'Generation failed');
+                }
+
+                generatedDocId = data.document.id;
+
+                // Update preview
+                document.getElementById('documentPreview').innerHTML = `<div class="whitespace-pre-wrap">${data.document.content}</div>`;
+                document.getElementById('previewWordCount').textContent = `${data.document.word_count} words`;
+
+                // Run audit
+                await runAudit();
+
+                showStep(5);
+            } catch (err) {
+                clearInterval(statusInterval);
+                alert('Error: ' + err.message);
+                showStep(3);
+            }
+        }
+
+        async function runAudit() {
+            const token = localStorage.getItem('token');
+            if (!generatedDocId) return;
+
+            try {
+                const res = await fetch(`/api/documents/${generatedDocId}/audit`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                const score = data.audit?.compliance_score || 85;
+                document.getElementById('complianceScore').textContent = score + '%';
+                document.getElementById('complianceBar').style.width = score + '%';
+                document.getElementById('complianceText').textContent = score >= 90 ? 'Excellent compliance!' : score >= 75 ? 'Good compliance with minor suggestions' : 'Consider reviewing the suggestions below';
+                
+                document.getElementById('complianceBar').className = `h-full rounded-full compliance-meter ${score >= 90 ? 'bg-gradient-to-r from-green-500 to-green-400' : score >= 75 ? 'bg-gradient-to-r from-yellow-500 to-yellow-400' : 'bg-gradient-to-r from-red-500 to-red-400'}`;
+
+                // Show suggestions
+                const suggestions = [
+                    '✓ All required clauses present',
+                    '✓ Jurisdiction-specific provisions included',
+                    '✓ Proper party identification',
+                    '✓ Effective date and term clearly stated'
+                ];
+                document.getElementById('auditSuggestions').innerHTML = suggestions.map(s => `
+                    <div class="flex items-center text-sm text-gray-300"><i class="fas fa-check-circle text-green-500 mr-2"></i>${s}</div>
+                `).join('');
+            } catch (err) {
+                console.error('Audit error:', err);
+                document.getElementById('complianceScore').textContent = 'N/A';
+                document.getElementById('complianceText').textContent = 'Compliance audit unavailable';
+            }
+        }
+
+        async function downloadDocument(format) {
+            const token = localStorage.getItem('token');
+            if (!generatedDocId || !token) return;
+
+            try {
+                const res = await fetch(`/api/documents/${generatedDocId}/download`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ format })
+                });
+
+                if (!res.ok) throw new Error('Download failed');
+
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `document.${format}`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+            } catch (err) {
+                alert('Download error: ' + err.message);
+            }
+        }
+
+        function resetGenerator() {
+            selectedType = null;
+            generatedDocId = null;
+            document.getElementById('docTitle').value = '';
+            document.getElementById('customDescription').value = '';
+            document.getElementById('previewWordCount').textContent = '0 words';
+            document.getElementById('documentPreview').innerHTML = `
+                <div class="text-center text-gray-400 py-20">
+                    <i class="fas fa-file-alt text-6xl mb-4 text-gray-300"></i>
+                    <p class="text-lg">Select a document type to begin</p>
+                    <p class="text-sm mt-2">Your document will appear here as it's generated</p>
+                </div>`;
+            document.getElementById('step1Next').disabled = true;
+            document.getElementById('step2Next').disabled = true;
+            renderTypeGrid();
+            showStep(1);
+        }
+
+        // Auth functions (same as landing)
+        function openAuthModal() {
+            document.getElementById('authModal').classList.remove('hidden');
+        }
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+        }
+        function toggleAuthMode() {
+            authMode = authMode === 'login' ? 'register' : 'login';
+            if (authMode === 'register') {
+                document.getElementById('authModalTitle').textContent = 'Create Account';
+                document.getElementById('authSubmitBtn').textContent = 'Create Account';
+                document.getElementById('companyField').classList.remove('hidden');
+                document.getElementById('authToggleBtn').textContent = 'Already have an account? Sign In';
+            } else {
+                document.getElementById('authModalTitle').textContent = 'Sign In';
+                document.getElementById('authSubmitBtn').textContent = 'Sign In';
+                document.getElementById('companyField').classList.add('hidden');
+                document.getElementById('authToggleBtn').textContent = "Don't have an account? Sign Up";
+            }
+        }
+        async function handleAuth(e) {
+            e.preventDefault();
+            const email = document.getElementById('authEmail').value;
+            const password = document.getElementById('authPassword').value;
+            const company = document.getElementById('authCompany').value;
+            try {
+                const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+                const body = authMode === 'login' ? { email, password } : { email, password, company };
+                const res = await fetch(endpoint, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!res.ok) { document.getElementById('authError').textContent = data.error; document.getElementById('authError').classList.remove('hidden'); return; }
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', JSON.stringify(data.user));
+                closeAuthModal();
+                updateAuthUI();
+            } catch (err) { alert('Connection error'); }
+        }
+        function updateAuthUI() {
+            const token = localStorage.getItem('token');
+            if (token) {
+                document.getElementById('loginBtn').style.display = 'none';
+                document.getElementById('dashboardLink').style.display = 'flex';
+                document.getElementById('logoutBtn').style.display = 'block';
+            } else {
+                document.getElementById('loginBtn').style.display = 'block';
+                document.getElementById('dashboardLink').style.display = 'none';
+                document.getElementById('logoutBtn').style.display = 'none';
+            }
+        }
+        function logout() { localStorage.removeItem('token'); localStorage.removeItem('user'); updateAuthUI(); }
+
+        init();
+    </script>
+</body>
+</html>

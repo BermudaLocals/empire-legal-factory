@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KC Legal Intelligence — AGI Legal Factory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#1E40AF',700:'#1e3a8a',800:'#1e40af',900:'#1e3a8a' },
+                        gold: { 400:'#E2C565',500:'#D4AF37',600:'#B8960F' }
+                    },
+                    fontFamily: { sans:['Inter','sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #0a0e1a; color: #e2e8f0; }
+        .glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); }
+        .glass-strong { background: rgba(255,255,255,0.06); backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,0.12); }
+        .gradient-text { background: linear-gradient(135deg, #D4AF37 0%, #E2C565 50%, #D4AF37 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .tab-active { background: linear-gradient(135deg, #1E40AF, #D4AF37); color: white; }
+        .tab-inactive { background: rgba(255,255,255,0.05); color: #9ca3af; }
+        .result-card { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .analysis-content { line-height: 1.8; }
+        .analysis-content h3 { color: #D4AF37; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.5em; }
+        .analysis-content ul { margin-left: 1.5em; margin-bottom: 1em; }
+        .analysis-content li { margin-bottom: 0.5em; }
+        .analysis-content strong { color: #93c5fd; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-strong">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="/" class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-primary-600 to-gold-500 flex items-center justify-center">
+                    <i class="fas fa-scale-balanced text-white text-lg"></i>
+                </div>
+                <span class="text-xl font-bold text-white">AGI Legal <span class="gradient-text">Factory</span></span>
+            </a>
+            <div class="flex items-center space-x-6">
+                <a href="/" class="text-gray-300 hover:text-white transition">Home</a>
+                <a href="/generator" class="text-gray-300 hover:text-white transition">Generator</a>
+                <a href="/kc-intelligence" class="text-gold-500 font-semibold">KC Intelligence</a>
+                <a href="/dashboard" class="text-gray-300 hover:text-white transition" id="dashboardLink" style="display:none">Dashboard</a>
+                <button onclick="openAuthModal()" id="loginBtn" class="px-4 py-2 glass rounded-lg text-white hover:bg-white/10 transition">Sign In</button>
+                <button onclick="logout()" id="logoutBtn" style="display:none" class="px-4 py-2 bg-red-600/20 text-red-400 rounded-lg transition">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="pt-24 pb-16 px-6">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-12">
+                <div class="inline-flex items-center px-4 py-2 rounded-full glass mb-4">
+                    <span class="w-2 h-2 rounded-full bg-green-500 mr-2 animate-pulse"></span>
+                    <span class="text-sm text-gray-300">Powered by KC-Level AI</span>
+                </div>
+                <h1 class="text-4xl font-bold text-white mb-3">KC Legal <span class="gradient-text">Intelligence</span></h1>
+                <p class="text-xl text-gray-400 max-w-2xl mx-auto">King's Counsel-level AI for legal research, argument drafting, predictive analytics, and citation analysis</p>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex flex-wrap justify-center gap-2 mb-8">
+                <button onclick="showTab('research')" id="tab-research" class="px-6 py-3 rounded-xl font-semibold transition tab-active">
+                    <i class="fas fa-search mr-2"></i> Legal Research
+                </button>
+                <button onclick="showTab('drafting')" id="tab-drafting" class="px-6 py-3 rounded-xl font-semibold transition tab-inactive">
+                    <i class="fas fa-pen-ruler mr-2"></i> Argument Drafting
+                </button>
+                <button onclick="showTab('prediction')" id="tab-prediction" class="px-6 py-3 rounded-xl font-semibold transition tab-inactive">
+                    <i class="fas fa-chart-line mr-2"></i> Predictive Analytics
+                </button>
+                <button onclick="showTab('citation')" id="tab-citation" class="px-6 py-3 rounded-xl font-semibold transition tab-inactive">
+                    <i class="fas fa-link mr-2"></i> Citation Analysis
+                </button>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Left: Input Forms -->
+                <div>
+                    <!-- Research Tab -->
+                    <div id="researchTab" class="glass rounded-2xl p-8">
+                        <h2 class="text-2xl font-bold text-white mb-6"><i class="fas fa-search text-gold-500 mr-3"></i> Legal Research</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Legal Question</label>
+                                <textarea id="researchQuestion" rows="3" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none resize-none" placeholder="What are the key precedents for establishing breach of fiduciary duty in the UK Court of Appeal since 2015?"></textarea>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-gray-300 text-sm mb-2">Jurisdiction</label>
+                                    <select id="researchJurisdiction" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:border-gold-500 focus:outline-none">
+                                        <option value="US">United States</option>
+                                        <option value="UK">United Kingdom</option>
+                                        <option value="EU">European Union</option>
+                                        <option value="CA">Canada</option>
+                                        <option value="AU">Australia</option>
+                                        <option value="SG">Singapore</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-gray-300 text-sm mb-2">Case Type</label>
+                                    <input type="text" id="researchCaseType" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="e.g., Commercial Litigation">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Date Range (Optional)</label>
+                                <input type="text" id="researchDateRange" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="e.g., 2015-present">
+                            </div>
+                            <button onclick="runResearch()" class="w-full py-3 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-bold rounded-lg transition"><i class="fas fa-search mr-2"></i> Conduct Research</button>
+                        </div>
+                    </div>
+
+                    <!-- Drafting Tab -->
+                    <div id="draftingTab" class="glass rounded-2xl p-8 hidden">
+                        <h2 class="text-2xl font-bold text-white mb-6"><i class="fas fa-pen-ruler text-gold-500 mr-3"></i> Argument Drafting</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Case Facts</label>
+                                <textarea id="draftFacts" rows="3" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none resize-none" placeholder="Describe the relevant facts of your case..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Legal Issue</label>
+                                <textarea id="draftIssue" rows="2" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none resize-none" placeholder="What is the primary legal issue to be decided?"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Precedent Cases (Optional)</label>
+                                <textarea id="draftPrecedents" rows="2" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none resize-none" placeholder="List any relevant case citations..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Jurisdiction</label>
+                                <select id="draftJurisdiction" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:border-gold-500 focus:outline-none">
+                                    <option value="US">United States</option>
+                                    <option value="UK">United Kingdom</option>
+                                    <option value="EU">European Union</option>
+                                    <option value="CA">Canada</option>
+                                    <option value="AU">Australia</option>
+                                </select>
+                            </div>
+                            <button onclick="runDrafting()" class="w-full py-3 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-bold rounded-lg transition"><i class="fas fa-pen-ruler mr-2"></i> Generate Arguments</button>
+                        </div>
+                    </div>
+
+                    <!-- Prediction Tab -->
+                    <div id="predictionTab" class="glass rounded-2xl p-8 hidden">
+                        <h2 class="text-2xl font-bold text-white mb-6"><i class="fas fa-chart-line text-gold-500 mr-3"></i> Predictive Analytics</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Case Details</label>
+                                <textarea id="predictDetails" rows="3" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none resize-none" placeholder="Describe your case in detail..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Judge Panel (Optional)</label>
+                                <input type="text" id="predictJudges" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="List names of judges if known">
+                            </div>
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Legal Grounds</label>
+                                <textarea id="predictGrounds" rows="2" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none resize-none" placeholder="List the legal grounds for your case..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Precedent Similarity (Optional)</label>
+                                <input type="text" id="predictSimilarity" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="Describe similarity to precedent cases">
+                            </div>
+                            <button onclick="runPrediction()" class="w-full py-3 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-bold rounded-lg transition"><i class="fas fa-chart-line mr-2"></i> Analyze Outcome</button>
+                        </div>
+                    </div>
+
+                    <!-- Citation Tab -->
+                    <div id="citationTab" class="glass rounded-2xl p-8 hidden">
+                        <h2 class="text-2xl font-bold text-white mb-6"><i class="fas fa-link text-gold-500 mr-3"></i> Citation Analysis</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Case Citation</label>
+                                <input type="text" id="citationCase" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="e.g., Donoghue v Stevenson [1932] AC 562">
+                            </div>
+                            <div>
+                                <label class="block text-gray-300 text-sm mb-2">Jurisdiction</label>
+                                <select id="citationJurisdiction" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:border-gold-500 focus:outline-none">
+                                    <option value="US">United States</option>
+                                    <option value="UK">United Kingdom</option>
+                                    <option value="EU">European Union</option>
+                                    <option value="CA">Canada</option>
+                                    <option value="AU">Australia</option>
+                                </select>
+                            </div>
+                            <button onclick="runCitation()" class="w-full py-3 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-bold rounded-lg transition"><i class="fas fa-link mr-2"></i> Analyze Citations</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Results -->
+                <div class="glass-strong rounded-2xl p-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-xl font-bold text-white"><i class="fas fa-brain text-gold-500 mr-2"></i> Analysis Results</h3>
+                        <span id="resultTime" class="text-sm text-gray-400"></span>
+                    </div>
+                    <div id="resultContent" class="min-h-[500px]">
+                        <div class="text-center py-20">
+                            <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-primary-600/20 to-gold-500/20 flex items-center justify-center">
+                                <i class="fas fa-balance-scale text-gold-500 text-3xl"></i>
+                            </div>
+                            <h4 class="text-xl font-semibold text-white mb-2">Ready for Analysis</h4>
+                            <p class="text-gray-400">Fill in the form and click analyze to get KC-level legal insights</p>
+                        </div>
+                    </div>
+                    <div id="loadingIndicator" class="hidden text-center py-12">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-primary-600 to-gold-500 flex items-center justify-center animate-spin">
+                            <i class="fas fa-cog text-white text-2xl"></i>
+                        </div>
+                        <p class="text-white font-medium" id="loadingText">Analyzing...</p>
+                        <div class="mt-4 w-full bg-white/10 rounded-full h-2">
+                            <div id="loadingProgress" class="h-full bg-gradient-to-r from-primary-600 to-gold-500 rounded-full transition-all duration-1000" style="width:0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Capabilities Section -->
+            <div class="mt-16">
+                <h2 class="text-3xl font-bold text-white text-center mb-12">KC Intelligence <span class="gradient-text">Capabilities</span></h2>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="glass rounded-2xl p-6 text-center">
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-primary-600/20 to-primary-700/20 flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-database text-primary-500 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Legal Database Search</h3>
+                        <p class="text-gray-400 text-sm">NLP-powered search across case law, statutes, and regulations</p>
+                    </div>
+                    <div class="glass rounded-2xl p-6 text-center">
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-600/20 flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-sitemap text-gold-500 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Citation Network Analysis</h3>
+                        <p class="text-gray-400 text-sm">Visualize how cases cite each other and identify authoritative precedents</p>
+                    </div>
+                    <div class="glass rounded-2xl p-6 text-center">
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-green-500/20 to-green-600/20 flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-chart-pie text-green-500 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Outcome Prediction</h3>
+                        <p class="text-gray-400 text-sm">ML-driven probability analysis based on historical court data</p>
+                    </div>
+                    <div class="glass rounded-2xl p-6 text-center">
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-500/20 to-purple-600/20 flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-user-tie text-purple-500 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Judge Analytics</h3>
+                        <p class="text-gray-400 text-sm">Analysis of judicial tendencies and ruling patterns</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAuthModal()"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md">
+            <div class="glass-strong rounded-2xl p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="authModalTitle" class="text-2xl font-bold text-white">Sign In</h3>
+                    <button onclick="closeAuthModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times text-xl"></i></button>
+                </div>
+                <div id="authError" class="hidden mb-4 p-3 bg-red-500/20 border border-red-500/30 rounded-lg text-red-400 text-sm"></div>
+                <form id="authForm" onsubmit="handleAuth(event)">
+                    <div id="companyField" class="hidden mb-4">
+                        <label class="block text-gray-300 text-sm mb-2">Company Name</label>
+                        <input type="text" id="authCompany" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="Acme Corp">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-300 text-sm mb-2">Email</label>
+                        <input type="email" id="authEmail" required class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="you@company.com">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-gray-300 text-sm mb-2">Password</label>
+                        <input type="password" id="authPassword" required class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-gold-500 focus:outline-none" placeholder="••••••••">
+                    </div>
+                    <button type="submit" id="authSubmitBtn" class="w-full py-3 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-bold rounded-lg transition">Sign In</button>
+                </form>
+                <div class="mt-6 text-center">
+                    <button id="authToggleBtn" onclick="toggleAuthMode()" class="text-gold-500 hover:text-gold-400 text-sm">Don't have an account? Sign Up</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let authMode = 'login';
+        let currentTab = 'research';
+
+        // Initialize
+        function init() {
+            updateAuthUI();
+        }
+
+        function showTab(tab) {
+            currentTab = tab;
+            // Hide all tabs
+            ['research', 'drafting', 'prediction', 'citation'].forEach(t => {
+                document.getElementById(`${t}Tab`).classList.add('hidden');
+                const tabBtn = document.getElementById(`tab-${t}`);
+                tabBtn.classList.remove('tab-active');
+                tabBtn.classList.add('tab-inactive');
+            });
+            // Show selected tab
+            document.getElementById(`${tab}Tab`).classList.remove('hidden');
+            const activeTab = document.getElementById(`tab-${tab}`);
+            activeTab.classList.remove('tab-inactive');
+            activeTab.classList.add('tab-active');
+            // Clear results
+            clearResults();
+        }
+
+        function clearResults() {
+            document.getElementById('resultContent').innerHTML = `
+                <div class="text-center py-20">
+                    <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-primary-600/20 to-gold-500/20 flex items-center justify-center">
+                        <i class="fas fa-balance-scale text-gold-500 text-3xl"></i>
+                    </div>
+                    <h4 class="text-xl font-semibold text-white mb-2">Ready for Analysis</h4>
+                    <p class="text-gray-400">Fill in the form and click analyze to get KC-level legal insights</p>
+                </div>`;
+            document.getElementById('resultTime').textContent = '';
+        }
+
+        function showLoading(text = 'Analyzing...') {
+            document.getElementById('resultContent').classList.add('hidden');
+            const loading = document.getElementById('loadingIndicator');
+            loading.classList.remove('hidden');
+            document.getElementById('loadingText').textContent = text;
+            // Animate progress bar
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress > 95) progress = 95;
+                document.getElementById('loadingProgress').style.width = progress + '%';
+            }, 500);
+            return interval;
+        }
+
+        function hideLoading(interval) {
+            clearInterval(interval);
+            document.getElementById('loadingProgress').style.width = '100%';
+            setTimeout(() => {
+                document.getElementById('loadingIndicator').classList.add('hidden');
+                document.getElementById('resultContent').classList.remove('hidden');
+            }, 500);
+        }
+
+        function showResult(content, time = '') {
+            document.getElementById('resultContent').innerHTML = `
+                <div class="result-card glass rounded-xl p-6">
+                    <div class="analysis-content text-gray-300">${content}</div>
+                </div>`;
+            document.getElementById('resultTime').textContent = time ? `Analysis completed in ${time}` : '';
+        }
+
+        async function runResearch() {
+            const token = localStorage.getItem('token');
+            if (!token) { openAuthModal(); return; }
+            const question = document.getElementById('researchQuestion').value;
+            const jurisdiction = document.getElementById('researchJurisdiction').value;
+            const caseType = document.getElementById('researchCaseType').value;
+            const dateRange = document.getElementById('researchDateRange').value;
+            
+            if (!question) { alert('Please enter a legal question'); return; }
+            
+            const loadingInterval = showLoading('Conducting legal research...');
+            try {
+                const res = await fetch('/api/kc/research', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ question, jurisdiction, case_type: caseType, date_range: dateRange })
+                });
+                const data = await res.json();
+                hideLoading(loadingInterval);
+                if (!res.ok) throw new Error(data.error);
+                showResult(data.research);
+            } catch (err) {
+                hideLoading(loadingInterval);
+                showResult(`<div class="text-red-400"><i class="fas fa-exclamation-triangle mr-2"></i>Error: ${err.message}</div>`);
+            }
+        }
+
+        async function runDrafting() {
+            const token = localStorage.getItem('token');
+            if (!token) { openAuthModal(); return; }
+            const caseFacts = document.getElementById('draftFacts').value;
+            const legalIssue = document.getElementById('draftIssue').value;
+            const precedentCases = document.getElementById('draftPrecedents').value;
+            const jurisdiction = document.getElementById('draftJurisdiction').value;
+            
+            if (!caseFacts || !legalIssue) { alert('Please provide case facts and legal issue'); return; }
+            
+            const loadingInterval = showLoading('Drafting legal arguments...');
+            try {
+                const res = await fetch('/api/kc/draft-argument', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ case_facts: caseFacts, legal_issue: legalIssue, precedent_cases: precedentCases, jurisdiction })
+                });
+                const data = await res.json();
+                hideLoading(loadingInterval);
+                if (!res.ok) throw new Error(data.error);
+                showResult(data.argument);
+            } catch (err) {
+                hideLoading(loadingInterval);
+                showResult(`<div class="text-red-400"><i class="fas fa-exclamation-triangle mr-2"></i>Error: ${err.message}</div>`);
+            }
+        }
+
+        async function runPrediction() {
+            const token = localStorage.getItem('token');
+            if (!token) { openAuthModal(); return; }
+            const caseDetails = document.getElementById('predictDetails').value;
+            const judgePanel = document.getElementById('predictJudges').value;
+            const legalGrounds = document.getElementById('predictGrounds').value;
+            const precedentSimilarity = document.getElementById('predictSimilarity').value;
+            
+            if (!caseDetails) { alert('Please provide case details'); return; }
+            
+            const loadingInterval = showLoading('Analyzing case patterns...');
+            try {
+                const res = await fetch('/api/kc/predict-outcome', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ case_details: caseDetails, judge_panel: judgePanel, legal_grounds: legalGrounds, precedent_similarity: precedentSimilarity })
+                });
+                const data = await res.json();
+                hideLoading(loadingInterval);
+                if (!res.ok) throw new Error(data.error);
+                showResult(data.prediction);
+            } catch (err) {
+                hideLoading(loadingInterval);
+                showResult(`<div class="text-red-400"><i class="fas fa-exclamation-triangle mr-2"></i>Error: ${err.message}</div>`);
+            }
+        }
+
+        async function runCitation() {
+            const token = localStorage.getItem('token');
+            if (!token) { openAuthModal(); return; }
+            const caseCitation = document.getElementById('citationCase').value;
+            const jurisdiction = document.getElementById('citationJurisdiction').value;
+            
+            if (!caseCitation) { alert('Please provide a case citation'); return; }
+            
+            const loadingInterval = showLoading('Analyzing citation network...');
+            try {
+                const res = await fetch('/api/kc/citation-analysis', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ case_citation: caseCitation, jurisdiction })
+                });
+                const data = await res.json();
+                hideLoading(loadingInterval);
+                if (!res.ok) throw new Error(data.error);
+                showResult(data.analysis);
+            } catch (err) {
+                hideLoading(loadingInterval);
+                showResult(`<div class="text-red-400"><i class="fas fa-exclamation-triangle mr-2"></i>Error: ${err.message}</div>`);
+            }
+        }
+
+        // Auth functions
+        function openAuthModal() {
+            document.getElementById('authModal').classList.remove('hidden');
+        }
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+        }
+        function toggleAuthMode() {
+            authMode = authMode === 'login' ? 'register' : 'login';
+            if (authMode === 'register') {
+                document.getElementById('authModalTitle').textContent = 'Create Account';
+                document.getElementById('authSubmitBtn').textContent = 'Create Account';
+                document.getElementById('companyField').classList.remove('hidden');
+                document.getElementById('authToggleBtn').textContent = 'Already have an account? Sign In';
+            } else {
+                document.getElementById('authModalTitle').textContent = 'Sign In';
+                document.getElementById('authSubmitBtn').textContent = 'Sign In';
+                document.getElementById('companyField').classList.add('hidden');
+                document.getElementById('authToggleBtn').textContent = "Don't have an account? Sign Up";
+            }
+        }
+        async function handleAuth(e) {
+            e.preventDefault();
+            const email = document.getElementById('authEmail').value;
+            const password = document.getElementById('authPassword').value;
+            const company = document.getElementById('authCompany').value;
+            try {
+                const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+                const body = authMode === 'login' ? { email, password } : { email, password, company };
+                const res = await fetch(endpoint, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!res.ok) { document.getElementById('authError').textContent = data.error; document.getElementById('authError').classList.remove('hidden'); return; }
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', JSON.stringify(data.user));
+                closeAuthModal();
+                updateAuthUI();
+            } catch (err) { alert('Connection error'); }
+        }
+        function updateAuthUI() {
+            const token = localStorage.getItem('token');
+            if (token) {
+                document.getElementById('loginBtn').style.display = 'none';
+                document.getElementById('dashboardLink').style.display = 'flex';
+                document.getElementById('logoutBtn').style.display = 'block';
+            } else {
+                document.getElementById('loginBtn').style.display = 'block';
+                document.getElementById('dashboardLink').style.display = 'none';
+                document.getElementById('logoutBtn').style.display = 'none';
+            }
+        }
+        function logout() { localStorage.removeItem('token'); localStorage.removeItem('user'); updateAuthUI(); }
+
+        // Initialize
+        init();
+    </script>
+</body>
+</html>
